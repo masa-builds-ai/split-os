@@ -1,0 +1,1446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1421">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>SPLIT OS</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0c1421;
+  --card:#151f2e;
+  --input:#101927;
+  --text:#eef4ff;
+  --muted:#a9b7ca;
+  --line:#2a394d;
+  --accent:#79aaff;
+  --button:#28466c;
+  --positive:#65d6a1;
+  --danger:#ff8995;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f3f5f9;
+  --card:#ffffff;
+  --input:#f5f7fa;
+  --text:#172235;
+  --muted:#607086;
+  --line:#dce2ea;
+  --accent:#255eae;
+  --button:#285d9e;
+  --positive:#168052;
+  --danger:#c43d50;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:16px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+main{
+  max-width:620px;
+  margin:auto;
+  padding:24px 16px calc(40px + env(safe-area-inset-bottom));
+}
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:24px;
+}
+h1{
+  font-size:32px;
+  letter-spacing:2px;
+  margin:0 0 5px;
+}
+h2{font-size:18px;margin:0 0 16px}
+h3{font-size:14px;margin:0 0 12px;color:var(--muted)}
+p{line-height:1.6}
+small,.muted{color:var(--muted)}
+.subtitle{font-size:12px;color:var(--muted)}
+.controls{display:flex;gap:7px}
+button,input,select{font:inherit}
+button{
+  border:1px solid var(--line);
+  border-radius:11px;
+  background:var(--input);
+  color:var(--text);
+  padding:11px 13px;
+  min-height:44px;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+button:active{opacity:.75}
+button:disabled{opacity:.4;cursor:default}
+button.primary{
+  background:var(--button);
+  color:#fff;
+  border-color:transparent;
+  font-weight:600;
+}
+button.danger{color:var(--danger)}
+button.small{font-size:12px;padding:7px 10px;min-height:38px}
+input,select{
+  width:100%;
+  min-width:0;
+  padding:12px;
+  background:var(--input);
+  color:var(--text);
+  border:1px solid var(--line);
+  border-radius:10px;
+  min-height:46px;
+  font-size:16px;
+}
+input:focus,select:focus,button:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+input::placeholder{color:var(--muted)}
+label{
+  display:block;
+  font-size:13px;
+  color:var(--muted);
+  margin-bottom:7px;
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:18px;
+  margin-bottom:14px;
+}
+.hero{text-align:center;padding:24px 18px}
+.total{
+  font-size:38px;
+  font-weight:750;
+  letter-spacing:-1px;
+  margin:10px 0 20px;
+  overflow-wrap:anywhere;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+.metric{
+  background:var(--input);
+  padding:14px 8px;
+  border-radius:12px;
+  text-align:center;
+}
+.metric strong{
+  display:block;
+  font-size:21px;
+  margin-top:7px;
+  overflow-wrap:anywhere;
+}
+.field{margin-bottom:14px}
+.row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.row>input{flex:1}
+.between{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.full{width:100%}
+.item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  border-bottom:1px solid var(--line);
+  padding:13px 0;
+}
+.item:last-child{border-bottom:0;padding-bottom:0}
+.item-main{flex:1;min-width:0;overflow-wrap:anywhere}
+.item-title{font-weight:600;line-height:1.4}
+.item-detail{
+  font-size:12px;
+  color:var(--muted);
+  margin-top:5px;
+  line-height:1.6;
+}
+.amount{font-weight:700;white-space:nowrap}
+.positive{color:var(--positive)}
+.negative{color:var(--danger)}
+.empty{
+  padding:13px 0;
+  font-size:13px;
+  color:var(--muted);
+  line-height:1.6;
+}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:10px 12px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--input);
+  margin:0;
+  color:var(--text);
+  cursor:pointer;
+  overflow-wrap:anywhere;
+  max-width:100%;
+}
+.chip:has(input:checked){
+  border-color:var(--accent);
+}
+.chip input{
+  width:17px;
+  height:17px;
+  min-height:0;
+  margin:0;
+  accent-color:var(--accent);
+  flex-shrink:0;
+}
+.settlement{
+  padding:14px;
+  background:var(--input);
+  border:1px solid var(--line);
+  border-radius:12px;
+  margin-bottom:10px;
+}
+.transfer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.transfer-name{font-weight:600;overflow-wrap:anywhere}
+.arrow{color:var(--accent);flex-shrink:0}
+.transfer-amount{
+  text-align:center;
+  color:var(--positive);
+  font-size:24px;
+  font-weight:700;
+  margin-top:12px;
+}
+.notice{
+  font-size:12px;
+  line-height:1.6;
+  color:var(--muted);
+  margin:12px 0 0;
+}
+#status{
+  text-align:center;
+  color:var(--accent);
+  font-size:13px;
+  min-height:20px;
+  margin-bottom:10px;
+}
+footer{
+  text-align:center;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.9;
+  padding-top:8px;
+}
+@media(max-width:380px){
+  h1{font-size:27px}
+  .card{padding:15px}
+  .total{font-size:32px}
+  .metric strong{font-size:18px}
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+
+const STORAGE_KEY="split-os-v1";
+const VERSION="1.0.0";
+
+const currencies={
+  JPY:0,
+  USD:2,
+  EUR:2,
+  GBP:2,
+  CAD:2,
+  AUD:2,
+  PHP:2,
+  IDR:0,
+  KRW:0,
+  CNY:2,
+  INR:2,
+  THB:2,
+  SGD:2,
+  MYR:2,
+  NOK:2,
+  ARS:2,
+  MMK:0,
+  PKR:2,
+  VND:0,
+  NZD:2,
+  CHF:2,
+  TWD:2,
+  HKD:2
+};
+
+const translations={
+  en:{
+    subtitle:"Split expenses. Settle up.",
+    total:"Total expenses",
+    people:"People",
+    expenses:"Expenses",
+    currency:"Currency",
+    currencyNote:"Amounts use one currency. No currency conversion.",
+    currencyLocked:"Currency cannot be changed while expenses exist.",
+    addPeople:"People",
+    name:"Enter a name",
+    add:"Add",
+    rename:"Rename",
+    remove:"Delete",
+    noPeople:"Add at least two people to start.",
+    expenseForm:"Add expense",
+    expenseEdit:"Edit expense",
+    description:"Description",
+    descriptionPlaceholder:"Dinner, travel, groceries...",
+    amount:"Amount",
+    paidBy:"Paid by",
+    splitAmong:"Split among",
+    selectAll:"Select all",
+    clearAll:"Clear selection",
+    addExpense:"Add expense",
+    saveExpense:"Save changes",
+    cancel:"Cancel",
+    expenseHistory:"Expense history",
+    noExpenses:"No expenses yet.",
+    edit:"Edit",
+    splitWith:"Shared by",
+    balance:"Balances",
+    paid:"Paid",
+    share:"Share",
+    receive:"Receives",
+    owes:"Owes",
+    settled:"Settled",
+    settlement:"Settle up",
+    noSettlement:"Add expenses to calculate settlements.",
+    allSettled:"Everyone is settled up.",
+    pays:"pays",
+    copy:"Copy settlement",
+    copied:"Settlement copied.",
+    copyFailed:"Could not copy. Please try again.",
+    saveNote:"Data is saved on this device.",
+    storageError:"Local storage is unavailable. Changes may not be saved.",
+    rounding:"Expenses are divided equally among selected participants. Any smallest-unit remainder is distributed in participant order.",
+    privacy:"No account required. No personal data is sent to a server.",
+    theme:"Switch theme",
+    language:"Switch language",
+    duplicate:"This name already exists.",
+    invalidName:"Enter a valid name.",
+    namePrompt:"Enter a new name",
+    deletePerson:"Delete this person?",
+    personUsed:"Delete expenses involving this person before removing them.",
+    deleteExpense:"Delete this expense?",
+    addedPerson:"Person added.",
+    updatedPerson:"Name updated.",
+    deletedPerson:"Person deleted.",
+    addedExpense:"Expense added.",
+    updatedExpense:"Expense updated.",
+    deletedExpense:"Expense deleted.",
+    invalidAmount:"Enter a valid positive amount with the correct decimal places.",
+    missingDescription:"Enter an expense description.",
+    missingPayer:"Select who paid.",
+    missingParticipants:"Select at least one participant.",
+    needPeople:"Add at least two people first.",
+    demo:"Try sample data",
+    demoLoaded:"Sample data loaded.",
+    reset:"Clear all data",
+    resetConfirm:"Delete all people and expenses? This cannot be undone.",
+    resetDone:"All data cleared.",
+    examplePerson1:"Alex",
+    examplePerson2:"Sam",
+    examplePerson3:"Jamie",
+    exampleExpense1:"Dinner",
+    exampleExpense2:"Coffee",
+    summary:"Settlement summary"
+  },
+  ja:{
+    subtitle:"割り勘と立替精算をシンプルに。",
+    total:"支出合計",
+    people:"人数",
+    expenses:"支出件数",
+    currency:"通貨",
+    currencyNote:"単一通貨で計算します。為替換算は行いません。",
+    currencyLocked:"支出登録中は通貨を変更できません。",
+    addPeople:"参加者",
+    name:"名前を入力",
+    add:"追加",
+    rename:"名前変更",
+    remove:"削除",
+    noPeople:"まず2人以上の参加者を追加してください。",
+    expenseForm:"支出を追加",
+    expenseEdit:"支出を編集",
+    description:"支出名",
+    descriptionPlaceholder:"食事、旅行、買い物など",
+    amount:"金額",
+    paidBy:"立替者",
+    splitAmong:"負担する参加者",
+    selectAll:"全員選択",
+    clearAll:"選択解除",
+    addExpense:"支出を追加",
+    saveExpense:"変更を保存",
+    cancel:"キャンセル",
+    expenseHistory:"支出履歴",
+    noExpenses:"まだ支出がありません。",
+    edit:"編集",
+    splitWith:"負担者",
+    balance:"参加者別の収支",
+    paid:"立替額",
+    share:"負担額",
+    receive:"受取額",
+    owes:"支払額",
+    settled:"精算済み",
+    settlement:"精算結果",
+    noSettlement:"支出を追加すると精算結果が表示されます。",
+    allSettled:"全員の収支が一致しています。",
+    pays:"から",
+    copy:"精算結果をコピー",
+    copied:"精算結果をコピーしました。",
+    copyFailed:"コピーできませんでした。もう一度お試しください。",
+    saveNote:"データはこの端末に自動保存されます。",
+    storageError:"端末保存を利用できません。変更が保存されない場合があります。",
+    rounding:"選択した参加者で均等に負担します。最小通貨単位の端数は参加者の順番に配分します。",
+    privacy:"アカウント登録不要。個人データをサーバーへ送信しません。",
+    theme:"テーマ切替",
+    language:"表示言語切替",
+    duplicate:"同じ名前が登録されています。",
+    invalidName:"有効な名前を入力してください。",
+    namePrompt:"新しい名前を入力",
+    deletePerson:"この参加者を削除しますか？",
+    personUsed:"この参加者に関連する支出を先に削除してください。",
+    deleteExpense:"この支出を削除しますか？",
+    addedPerson:"参加者を追加しました。",
+    updatedPerson:"名前を変更しました。",
+    deletedPerson:"参加者を削除しました。",
+    addedExpense:"支出を追加しました。",
+    updatedExpense:"支出を更新しました。",
+    deletedExpense:"支出を削除しました。",
+    invalidAmount:"通貨の小数桁数に合った正しい金額を入力してください。",
+    missingDescription:"支出名を入力してください。",
+    missingPayer:"立替者を選択してください。",
+    missingParticipants:"負担する参加者を1人以上選択してください。",
+    needPeople:"先に2人以上の参加者を追加してください。",
+    demo:"サンプルデータを試す",
+    demoLoaded:"サンプルデータを追加しました。",
+    reset:"すべてのデータを削除",
+    resetConfirm:"参加者と支出をすべて削除しますか？元に戻せません。",
+    resetDone:"すべてのデータを削除しました。",
+    examplePerson1:"Alex",
+    examplePerson2:"Sam",
+    examplePerson3:"Jamie",
+    exampleExpense1:"夕食",
+    exampleExpense2:"コーヒー",
+    summary:"精算結果"
+  }
+};
+
+function initialState(){
+  return {
+    lang:"en",
+    theme:"dark",
+    currency:"JPY",
+    people:[],
+    expenses:[]
+  };
+}
+
+let storageAvailable=true;
+
+function load(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw)return initialState();
+    const data=JSON.parse(raw);
+    if(!data||typeof data!=="object")return initialState();
+
+    const people=Array.isArray(data.people)?
+      data.people.filter(p=>
+        p&&typeof p.id==="string"&&
+        typeof p.name==="string"
+      ):[];
+
+    const ids=new Set(people.map(p=>p.id));
+
+    const expenses=Array.isArray(data.expenses)?
+      data.expenses.filter(e=>
+        e&&typeof e.id==="string"&&
+        typeof e.description==="string"&&
+        Number.isSafeInteger(e.amount)&&e.amount>0&&
+        ids.has(e.payer)&&
+        Array.isArray(e.participants)&&
+        e.participants.length>0&&
+        new Set(e.participants).size===e.participants.length&&
+        e.participants.every(id=>ids.has(id))
+      ):[];
+
+    return {
+      lang:data.lang==="ja"?"ja":"en",
+      theme:data.theme==="light"?"light":"dark",
+      currency:Object.prototype.hasOwnProperty.call(
+        currencies,data.currency
+      )?data.currency:"JPY",
+      people,
+      expenses
+    };
+  }catch(error){
+    storageAvailable=false;
+    return initialState();
+  }
+}
+
+let state=load();
+
+let draft={
+  id:null,
+  description:"",
+  amount:"",
+  payer:"",
+  participants:state.people.map(p=>p.id)
+};
+
+let statusMessage="";
+let pendingName="";
+
+const app=document.getElementById("app");
+
+function t(key){
+  return translations[state.lang][key]||key;
+}
+
+function uid(){
+  if(window.crypto&&typeof crypto.randomUUID==="function"){
+    return crypto.randomUUID();
+  }
+  return Date.now().toString(36)+
+    Math.random().toString(36).slice(2);
+}
+
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+function save(){
+  try{
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(state)
+    );
+    storageAvailable=true;
+  }catch(error){
+    storageAvailable=false;
+  }
+}
+
+function digits(){
+  return currencies[state.currency];
+}
+
+function factor(){
+  return 10**digits();
+}
+
+function money(value){
+  return new Intl.NumberFormat(
+    state.lang==="ja"?"ja-JP":"en-US",
+    {
+      style:"currency",
+      currency:state.currency,
+      minimumFractionDigits:digits(),
+      maximumFractionDigits:digits()
+    }
+  ).format(value/factor());
+}
+
+function inputAmount(value){
+  return (value/factor()).toFixed(digits());
+}
+
+function parseAmount(value){
+  const text=String(value).trim();
+  if(!/^\d+(\.\d+)?$/.test(text))return null;
+
+  const parts=text.split(".");
+  const whole=parts[0];
+  const fraction=parts[1]||"";
+
+  if(fraction.length>digits())return null;
+  if(whole.length>10)return null;
+
+  const minor=Number(
+    whole+fraction.padEnd(digits(),"0")
+  );
+
+  if(!Number.isSafeInteger(minor)||
+     minor<=0||
+     minor>1000000000000){
+    return null;
+  }
+  return minor;
+}
+
+function nameOf(id){
+  return state.people.find(p=>p.id===id)?.name||"";
+}
+
+function calculate(){
+  const balances=new Map(
+    state.people.map(p=>[
+      p.id,{id:p.id,paid:0,share:0,balance:0}
+    ])
+  );
+
+  let total=0;
+
+  state.expenses.forEach(expense=>{
+    const payer=balances.get(expense.payer);
+    const participants=expense.participants.filter(
+      id=>balances.has(id)
+    );
+
+    if(!payer||!participants.length)return;
+
+    total+=expense.amount;
+    payer.paid+=expense.amount;
+
+    const base=Math.floor(
+      expense.amount/participants.length
+    );
+
+    const remainder=
+      expense.amount%participants.length;
+
+    participants.forEach((id,index)=>{
+      balances.get(id).share+=
+        base+(index<remainder?1:0);
+    });
+  });
+
+  const rows=Array.from(balances.values());
+
+  rows.forEach(row=>{
+    row.balance=row.paid-row.share;
+  });
+
+  const creditors=rows
+    .filter(r=>r.balance>0)
+    .map(r=>({id:r.id,amount:r.balance}))
+    .sort((a,b)=>b.amount-a.amount);
+
+  const debtors=rows
+    .filter(r=>r.balance<0)
+    .map(r=>({id:r.id,amount:-r.balance}))
+    .sort((a,b)=>b.amount-a.amount);
+
+  const settlements=[];
+  let i=0;
+  let j=0;
+
+  while(i<debtors.length&&j<creditors.length){
+    const amount=Math.min(
+      debtors[i].amount,
+      creditors[j].amount
+    );
+
+    if(amount>0){
+      settlements.push({
+        from:debtors[i].id,
+        to:creditors[j].id,
+        amount
+      });
+    }
+
+    debtors[i].amount-=amount;
+    creditors[j].amount-=amount;
+
+    if(debtors[i].amount===0)i++;
+    if(creditors[j].amount===0)j++;
+  }
+
+  return {total,rows,settlements};
+}
+
+function newDraft(){
+  return {
+    id:null,
+    description:"",
+    amount:"",
+    payer:state.people[0]?.id||"",
+    participants:state.people.map(p=>p.id)
+  };
+}
+
+function captureDraft(){
+  const form=document.getElementById("expenseForm");
+
+  if(form){
+    draft.description=form.elements.description.value;
+    draft.amount=form.elements.amount.value;
+    draft.payer=form.elements.payer.value;
+
+    draft.participants=Array.from(
+      form.querySelectorAll(
+        'input[name="participants"]:checked'
+      )
+    ).map(input=>input.value);
+  }
+
+  const nameInput=document.getElementById("personName");
+  if(nameInput)pendingName=nameInput.value;
+}
+
+function notify(key){
+  statusMessage=t(key);
+}
+
+function refresh(key){
+  save();
+  if(key)notify(key);
+  render();
+}
+
+function render(){
+  const result=calculate();
+
+  document.documentElement.lang=state.lang;
+  document.documentElement.dataset.theme=state.theme;
+
+  document.querySelector(
+    'meta[name="theme-color"]'
+  ).content=state.theme==="dark"?"#0c1421":"#f3f5f9";
+
+  const peopleHTML=state.people.map(person=>`
+    <div class="item">
+      <div class="item-main">
+        <div class="item-title">
+          ${escapeHTML(person.name)}
+        </div>
+      </div>
+      <div class="row">
+        <button class="small"
+          data-action="rename"
+          data-id="${escapeHTML(person.id)}">
+          ${t("rename")}
+        </button>
+        <button class="small danger"
+          data-action="deletePerson"
+          data-id="${escapeHTML(person.id)}">
+          ${t("remove")}
+        </button>
+      </div>
+    </div>
+  `).join("");
+
+  const expenseHTML=[...state.expenses]
+    .reverse()
+    .map(expense=>`
+      <div class="item">
+        <div class="item-main">
+          <div class="item-title">
+            ${escapeHTML(expense.description)}
+          </div>
+          <div class="item-detail">
+            ${t("paidBy")}:
+            ${escapeHTML(nameOf(expense.payer))}
+            <br>
+            ${t("splitWith")}:
+            ${escapeHTML(
+              expense.participants.map(nameOf).join(", ")
+            )}
+          </div>
+          <div class="row wrap" style="margin-top:9px">
+            <button class="small"
+              data-action="editExpense"
+              data-id="${escapeHTML(expense.id)}">
+              ${t("edit")}
+            </button>
+            <button class="small danger"
+              data-action="deleteExpense"
+              data-id="${escapeHTML(expense.id)}">
+              ${t("remove")}
+            </button>
+          </div>
+        </div>
+        <div class="amount">
+          ${money(expense.amount)}
+        </div>
+      </div>
+    `).join("");
+
+  const balanceHTML=result.rows.map(row=>{
+    const balanceLabel=row.balance>0?
+      t("receive"):row.balance<0?
+      t("owes"):t("settled");
+
+    const balanceClass=row.balance>0?
+      "positive":row.balance<0?"negative":"muted";
+
+    return `
+      <div class="item">
+        <div class="item-main">
+          <div class="item-title">
+            ${escapeHTML(nameOf(row.id))}
+          </div>
+          <div class="item-detail">
+            ${t("paid")}: ${money(row.paid)}
+            <br>
+            ${t("share")}: ${money(row.share)}
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div class="amount ${balanceClass}">
+            ${money(Math.abs(row.balance))}
+          </div>
+          <div class="item-detail">
+            ${balanceLabel}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  const settlementHTML=result.settlements.map(item=>`
+    <div class="settlement">
+      <div class="transfer">
+        <div class="transfer-name">
+          ${escapeHTML(nameOf(item.from))}
+        </div>
+        <div class="arrow">→</div>
+        <div class="transfer-name">
+          ${escapeHTML(nameOf(item.to))}
+        </div>
+      </div>
+      <div class="transfer-amount">
+        ${money(item.amount)}
+      </div>
+    </div>
+  `).join("");
+
+  const currencyOptions=Object.keys(currencies)
+    .map(code=>`
+      <option value="${code}"
+        ${state.currency===code?"selected":""}>
+        ${code}
+      </option>
+    `).join("");
+
+  const payerOptions=state.people.map(person=>`
+    <option value="${escapeHTML(person.id)}"
+      ${draft.payer===person.id?"selected":""}>
+      ${escapeHTML(person.name)}
+    </option>
+  `).join("");
+
+  const participantOptions=state.people.map(person=>`
+    <label class="chip">
+      <input type="checkbox"
+        name="participants"
+        value="${escapeHTML(person.id)}"
+        ${draft.participants.includes(person.id)?
+          "checked":""}>
+      <span>${escapeHTML(person.name)}</span>
+    </label>
+  `).join("");
+
+  app.innerHTML=`
+    <header>
+      <div>
+        <h1>SPLIT OS</h1>
+        <div class="subtitle">${t("subtitle")}</div>
+      </div>
+      <div class="controls">
+        <button data-action="language"
+          aria-label="${t("language")}">
+          ${state.lang==="en"?"JP":"EN"}
+        </button>
+        <button data-action="theme"
+          aria-label="${t("theme")}">
+          ${state.theme==="dark"?"☀":"☾"}
+        </button>
+      </div>
+    </header>
+
+    <section class="card hero">
+      <div class="muted">${t("total")}</div>
+      <div class="total">${money(result.total)}</div>
+      <div class="grid">
+        <div class="metric">
+          <small>${t("people")}</small>
+          <strong>${state.people.length}</strong>
+        </div>
+        <div class="metric">
+          <small>${t("expenses")}</small>
+          <strong>${state.expenses.length}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <label for="currency">${t("currency")}</label>
+      <select id="currency"
+        ${state.expenses.length?"disabled":""}>
+        ${currencyOptions}
+      </select>
+      <p class="notice">
+        ${t("currencyNote")}
+        ${state.expenses.length?
+          "<br>"+t("currencyLocked"):""}
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>${t("addPeople")}</h2>
+
+      <form id="peopleForm">
+        <div class="row">
+          <input id="personName"
+            maxlength="50"
+            aria-label="${t("name")}"
+            placeholder="${t("name")}"
+            value="${escapeHTML(pendingName)}"
+            autocomplete="off"
+            required>
+          <button type="submit" class="primary">
+            ${t("add")}
+          </button>
+        </div>
+      </form>
+
+      ${peopleHTML||
+        `<div class="empty">${t("noPeople")}</div>`}
+
+      ${!state.people.length&&!state.expenses.length?
+        `<button data-action="demo"
+          class="full" style="margin-top:8px">
+          ${t("demo")}
+        </button>`:""}
+    </section>
+
+    <section class="card" id="expenseSection">
+      <h2>
+        ${draft.id?t("expenseEdit"):t("expenseForm")}
+      </h2>
+
+      ${state.people.length<2?
+        `<div class="empty">${t("needPeople")}</div>`:
+        `
+        <form id="expenseForm">
+          <div class="field">
+            <label for="description">
+              ${t("description")}
+            </label>
+            <input id="description"
+              name="description"
+              maxlength="100"
+              value="${escapeHTML(draft.description)}"
+              placeholder="${t("descriptionPlaceholder")}"
+              required>
+          </div>
+
+          <div class="field">
+            <label for="amount">
+              ${t("amount")} (${state.currency})
+            </label>
+            <input id="amount"
+              name="amount"
+              type="text"
+              inputmode="${digits()?"decimal":"numeric"}"
+              placeholder="${digits()?"0.00":"0"}"
+              value="${escapeHTML(draft.amount)}"
+              required>
+          </div>
+
+          <div class="field">
+            <label for="payer">${t("paidBy")}</label>
+            <select id="payer" name="payer">
+              ${payerOptions}
+            </select>
+          </div>
+
+          <div class="field">
+            <div class="row between wrap"
+              style="margin-bottom:10px">
+              <label style="margin:0">
+                ${t("splitAmong")}
+              </label>
+              <div class="row wrap">
+                <button type="button"
+                  class="small"
+                  data-action="selectAll">
+                  ${t("selectAll")}
+                </button>
+                <button type="button"
+                  class="small"
+                  data-action="clearAll">
+                  ${t("clearAll")}
+                </button>
+              </div>
+            </div>
+            <div class="chips">
+              ${participantOptions}
+            </div>
+          </div>
+
+          <button type="submit" class="primary full">
+            ${draft.id?
+              t("saveExpense"):t("addExpense")}
+          </button>
+
+          ${draft.id?
+            `<button type="button"
+              data-action="cancelEdit"
+              class="full"
+              style="margin-top:8px">
+              ${t("cancel")}
+            </button>`:""}
+        </form>
+        `}
+    </section>
+
+    <section class="card">
+      <h2>${t("expenseHistory")}</h2>
+      ${expenseHTML||
+        `<div class="empty">${t("noExpenses")}</div>`}
+    </section>
+
+    <section class="card">
+      <h2>${t("balance")}</h2>
+      ${balanceHTML||
+        `<div class="empty">${t("noPeople")}</div>`}
+    </section>
+
+    <section class="card">
+      <h2>${t("settlement")}</h2>
+
+      ${settlementHTML||
+        `<div class="empty">
+          ${state.expenses.length?
+            t("allSettled"):t("noSettlement")}
+        </div>`}
+
+      <button class="primary full"
+        data-action="copy"
+        ${state.expenses.length?"":"disabled"}>
+        ${t("copy")}
+      </button>
+
+      <p class="notice">${t("rounding")}</p>
+    </section>
+
+    <div id="status" role="status" aria-live="polite">
+      ${escapeHTML(statusMessage)}
+    </div>
+
+    <section class="card">
+      <p class="notice" style="margin-top:0">
+        ${storageAvailable?t("saveNote"):t("storageError")}
+        <br>
+        ${t("privacy")}
+      </p>
+      <button class="full danger"
+        data-action="reset"
+        style="margin-top:15px">
+        ${t("reset")}
+      </button>
+    </section>
+
+    <footer>
+      SPLIT OS v${VERSION}<br>
+      100 Days of Building — DAY 7<br>
+      Build. Learn. Repeat.
+    </footer>
+  `;
+}
+
+app.addEventListener("submit",event=>{
+  event.preventDefault();
+
+  if(event.target.id==="peopleForm"){
+    captureDraft();
+
+    const name=pendingName.trim();
+
+    if(!name){
+      alert(t("invalidName"));
+      return;
+    }
+
+    if(state.people.some(
+      p=>p.name.toLowerCase()===name.toLowerCase()
+    )){
+      alert(t("duplicate"));
+      return;
+    }
+
+    const person={id:uid(),name};
+
+    state.people.push(person);
+    pendingName="";
+
+    if(!draft.id){
+      draft.participants.push(person.id);
+    }
+
+    if(!draft.payer)draft.payer=person.id;
+
+    refresh("addedPerson");
+    return;
+  }
+
+  if(event.target.id==="expenseForm"){
+    captureDraft();
+
+    if(state.people.length<2){
+      alert(t("needPeople"));
+      return;
+    }
+
+    const description=draft.description.trim();
+    const amount=parseAmount(draft.amount);
+
+    if(!description){
+      alert(t("missingDescription"));
+      return;
+    }
+
+    if(amount===null){
+      alert(t("invalidAmount"));
+      return;
+    }
+
+    if(!state.people.some(p=>p.id===draft.payer)){
+      alert(t("missingPayer"));
+      return;
+    }
+
+    const participants=state.people
+      .filter(p=>draft.participants.includes(p.id))
+      .map(p=>p.id);
+
+    if(!participants.length){
+      alert(t("missingParticipants"));
+      return;
+    }
+
+    const editing=Boolean(draft.id);
+
+    const expense={
+      id:draft.id||uid(),
+      description,
+      amount,
+      payer:draft.payer,
+      participants
+    };
+
+    if(editing){
+      const index=state.expenses.findIndex(
+        e=>e.id===draft.id
+      );
+
+      if(index>=0){
+        state.expenses[index]=expense;
+      }
+    }else{
+      state.expenses.push(expense);
+    }
+
+    draft=newDraft();
+
+    refresh(
+      editing?"updatedExpense":"addedExpense"
+    );
+  }
+});
+
+app.addEventListener("change",event=>{
+  if(event.target.id==="currency"){
+    captureDraft();
+
+    if(state.expenses.length)return;
+
+    if(Object.prototype.hasOwnProperty.call(
+      currencies,event.target.value
+    )){
+      state.currency=event.target.value;
+      refresh();
+    }
+  }
+});
+
+async function copyText(text){
+  if(navigator.clipboard&&window.isSecureContext){
+    try{
+      await navigator.clipboard.writeText(text);
+      return true;
+    }catch(error){}
+  }
+
+  const textarea=document.createElement("textarea");
+  textarea.value=text;
+  textarea.style.position="fixed";
+  textarea.style.left="-9999px";
+  document.body.appendChild(textarea);
+  textarea.select();
+  textarea.setSelectionRange(0,text.length);
+
+  let copied=false;
+
+  try{
+    copied=document.execCommand("copy");
+  }catch(error){}
+
+  textarea.remove();
+  return copied;
+}
+
+app.addEventListener("click",async event=>{
+  const button=event.target.closest(
+    "button[data-action]"
+  );
+
+  if(!button)return;
+
+  event.preventDefault();
+  captureDraft();
+
+  const action=button.dataset.action;
+  const id=button.dataset.id;
+
+  switch(action){
+
+    case "language":
+      state.lang=state.lang==="en"?"ja":"en";
+      statusMessage="";
+      refresh();
+      break;
+
+    case "theme":
+      state.theme=state.theme==="dark"?
+        "light":"dark";
+      refresh();
+      break;
+
+    case "rename":{
+      const person=state.people.find(p=>p.id===id);
+      if(!person)return;
+
+      const value=prompt(
+        t("namePrompt"),person.name
+      );
+
+      if(value===null)return;
+
+      const name=value.trim().slice(0,50);
+
+      if(!name){
+        alert(t("invalidName"));
+        return;
+      }
+
+      if(state.people.some(
+        p=>p.id!==id&&
+        p.name.toLowerCase()===name.toLowerCase()
+      )){
+        alert(t("duplicate"));
+        return;
+      }
+
+      person.name=name;
+      refresh("updatedPerson");
+      break;
+    }
+
+    case "deletePerson":{
+      const used=state.expenses.some(
+        e=>e.payer===id||
+        e.participants.includes(id)
+      );
+
+      if(used){
+        alert(t("personUsed"));
+        return;
+      }
+
+      if(!confirm(t("deletePerson")))return;
+
+      state.people=state.people.filter(
+        p=>p.id!==id
+      );
+
+      draft.participants=draft.participants.filter(
+        personId=>personId!==id
+      );
+
+      if(draft.payer===id){
+        draft.payer=state.people[0]?.id||"";
+      }
+
+      refresh("deletedPerson");
+      break;
+    }
+
+    case "selectAll":
+      draft.participants=state.people.map(p=>p.id);
+      render();
+      break;
+
+    case "clearAll":
+      draft.participants=[];
+      render();
+      break;
+
+    case "editExpense":{
+      const expense=state.expenses.find(
+        e=>e.id===id
+      );
+
+      if(!expense)return;
+
+      draft={
+        id:expense.id,
+        description:expense.description,
+        amount:inputAmount(expense.amount),
+        payer:expense.payer,
+        participants:[...expense.participants]
+      };
+
+      render();
+
+      document.getElementById("expenseSection")
+        .scrollIntoView({
+          behavior:"smooth",
+          block:"start"
+        });
+
+      break;
+    }
+
+    case "cancelEdit":
+      draft=newDraft();
+      render();
+      break;
+
+    case "deleteExpense":
+      if(!confirm(t("deleteExpense")))return;
+
+      state.expenses=state.expenses.filter(
+        e=>e.id!==id
+      );
+
+      if(draft.id===id)draft=newDraft();
+
+      refresh("deletedExpense");
+      break;
+
+    case "copy":{
+      const result=calculate();
+
+      const lines=[
+        "SPLIT OS",
+        t("summary"),
+        "",
+        `${t("total")}: ${money(result.total)}`,
+        ""
+      ];
+
+      if(result.settlements.length){
+        result.settlements.forEach(item=>{
+          lines.push(
+            `${nameOf(item.from)} → `+
+            `${nameOf(item.to)}: `+
+            `${money(item.amount)}`
+          );
+        });
+      }else{
+        lines.push(t("allSettled"));
+      }
+
+      lines.push(
+        "",
+        "https://masa-builds-ai.github.io/split-os/"
+      );
+
+      const copied=await copyText(lines.join("\n"));
+
+      notify(copied?"copied":"copyFailed");
+
+      const status=document.getElementById("status");
+      if(status)status.textContent=statusMessage;
+
+      break;
+    }
+
+    case "demo":{
+      if(state.people.length||state.expenses.length){
+        return;
+      }
+
+      const a={id:uid(),name:t("examplePerson1")};
+      const b={id:uid(),name:t("examplePerson2")};
+      const c={id:uid(),name:t("examplePerson3")};
+
+      state.people=[a,b,c];
+
+      const first=state.currency==="JPY"?
+        9000:90;
+
+      const second=state.currency==="JPY"?
+        1500:15;
+
+      state.expenses=[
+        {
+          id:uid(),
+          description:t("exampleExpense1"),
+          amount:first*factor(),
+          payer:a.id,
+          participants:[a.id,b.id,c.id]
+        },
+        {
+          id:uid(),
+          description:t("exampleExpense2"),
+          amount:second*factor(),
+          payer:b.id,
+          participants:[a.id,b.id,c.id]
+        }
+      ];
+
+      draft=newDraft();
+
+      refresh("demoLoaded");
+      break;
+    }
+
+    case "reset":
+      if(!confirm(t("resetConfirm")))return;
+
+      state.people=[];
+      state.expenses=[];
+      pendingName="";
+      draft=newDraft();
+
+      refresh("resetDone");
+      break;
+  }
+});
+
+save();
+render();
+</script>
+</body>
+</html>

@@ -114,6 +114,7 @@ label{
   border-radius:18px;
   padding:18px;
   margin-bottom:14px;
+  scroll-margin-top:14px;
 }
 .hero{text-align:center;padding:24px 18px}
 .total{
@@ -137,6 +138,19 @@ label{
 .metric strong{
   display:block;
   font-size:21px;
+  margin-top:7px;
+  overflow-wrap:anywhere;
+}
+.per-person{
+  margin-top:10px;
+  padding:16px 8px;
+  background:var(--input);
+  border-radius:12px;
+}
+.per-person strong{
+  display:block;
+  font-size:27px;
+  color:var(--positive);
   margin-top:7px;
   overflow-wrap:anywhere;
 }
@@ -230,6 +244,53 @@ label{
   color:var(--muted);
   margin:12px 0 0;
 }
+.shortcuts{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:7px;
+  margin-bottom:14px;
+}
+.shortcuts button{
+  padding:10px 4px;
+  min-height:44px;
+  font-size:12px;
+}
+.group-tools{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-top:10px;
+}
+.group-tools button{flex:1}
+.progress{
+  height:7px;
+  overflow:hidden;
+  background:var(--line);
+  border-radius:10px;
+  margin:10px 0 16px;
+}
+.progress-fill{
+  background:var(--positive);
+  height:100%;
+}
+.paid-card{
+  border-color:var(--positive);
+}
+.paid-label{
+  color:var(--positive);
+  font-size:13px;
+  font-weight:600;
+  margin-bottom:12px;
+}
+.warning{
+  border:1px solid var(--danger);
+  color:var(--danger);
+  padding:14px;
+  border-radius:12px;
+  margin-bottom:14px;
+  font-size:13px;
+  line-height:1.6;
+}
 #status{
   text-align:center;
   color:var(--accent);
@@ -249,6 +310,7 @@ footer{
   .card{padding:15px}
   .total{font-size:32px}
   .metric strong{font-size:18px}
+  .shortcuts button{font-size:11px}
 }
 </style>
 </head>
@@ -258,32 +320,61 @@ footer{
 "use strict";
 
 const STORAGE_KEY="split-os-v1";
-const VERSION="1.0.0";
+const BACKUP_KEY="split-os-v1-backup-before-v1.1.0";
+const VERSION="1.1.0";
 
 const currencies={
-  JPY:0,
-  USD:2,
-  EUR:2,
-  GBP:2,
-  CAD:2,
-  AUD:2,
-  PHP:2,
-  IDR:0,
-  KRW:0,
-  CNY:2,
-  INR:2,
-  THB:2,
-  SGD:2,
-  MYR:2,
-  NOK:2,
-  ARS:2,
-  MMK:0,
-  PKR:2,
-  VND:0,
-  NZD:2,
-  CHF:2,
-  TWD:2,
-  HKD:2
+  JPY:0,USD:2,EUR:2,GBP:2,CAD:2,AUD:2,
+  PHP:2,IDR:0,KRW:0,CNY:2,INR:2,THB:2,
+  SGD:2,MYR:2,NOK:2,ARS:2,MMK:0,PKR:2,
+  VND:0,NZD:2,CHF:2,TWD:2,HKD:2
+};
+
+const categories={
+  dining:{
+    en:"Dining",ja:"外食",
+    aliases:["Dinner","Lunch","Breakfast","Dining","Meal","Food","外食","食事","夕食","昼食","朝食"]
+  },
+  cafe:{
+    en:"Café",ja:"カフェ",
+    aliases:["Cafe","Café","Coffee","カフェ","コーヒー"]
+  },
+  karaoke:{
+    en:"Karaoke",ja:"カラオケ",
+    aliases:["Karaoke","カラオケ"]
+  },
+  drinks:{
+    en:"Drinks",ja:"飲み会",
+    aliases:["Drinks","飲み会"]
+  },
+  transport:{
+    en:"Transport",ja:"交通費",
+    aliases:["Transport","Transportation","交通費"]
+  },
+  accommodation:{
+    en:"Accommodation",ja:"宿泊費",
+    aliases:["Accommodation","Hotel","宿泊費","ホテル"]
+  },
+  shopping:{
+    en:"Shopping",ja:"買い物",
+    aliases:["Shopping","買い物"]
+  },
+  groceries:{
+    en:"Groceries",ja:"食料品",
+    aliases:["Groceries","食料品"]
+  },
+  entertainment:{
+    en:"Entertainment",ja:"娯楽",
+    aliases:["Entertainment","娯楽"]
+  },
+  travel:{
+    en:"Travel",ja:"旅行",
+    aliases:["Travel","旅行"]
+  },
+  other:{
+    en:"Other",ja:"その他",
+    aliases:["Other","その他"]
+  }
 };
 
 const translations={
@@ -293,8 +384,27 @@ const translations={
     people:"People",
     expenses:"Expenses",
     currency:"Currency",
-    currencyNote:"Amounts use one currency. No currency conversion.",
-    currencyLocked:"Currency cannot be changed while expenses exist.",
+    currencyNote:"Each group uses one currency. No currency conversion.",
+    currencyLocked:"This group contains expenses or payments. Create a new group to use a different currency.",
+    groups:"Groups",
+    defaultGroup:"My expenses",
+    newGroup:"New group",
+    renameGroup:"Rename group",
+    deleteGroup:"Delete group",
+    groupName:"Group name",
+    groupPrompt:"Enter a group name",
+    groupCurrency:"Choose the currency for this group",
+    createGroup:"Create group",
+    invalidGroup:"Enter a valid group name.",
+    groupCreated:"Group created.",
+    groupRenamed:"Group renamed.",
+    groupDeleted:"Group deleted.",
+    groupDeleteConfirm:"Delete this group and all its expenses and payment records?",
+    discardDraft:"Discard the unsaved expense form?",
+    perPerson:"Per person",
+    average:"Average per person",
+    averageNote:"Individual shares may differ. See Balances for exact amounts.",
+    viewSettlement:"View settlement ↓",
     addPeople:"People",
     name:"Enter a name",
     add:"Add",
@@ -303,8 +413,12 @@ const translations={
     noPeople:"Add at least two people to start.",
     expenseForm:"Add expense",
     expenseEdit:"Edit expense",
+    category:"Category",
+    customCategory:"Custom description",
     description:"Description",
+    optionalDescription:"Description (optional)",
     descriptionPlaceholder:"Dinner, travel, groceries...",
+    optionalPlaceholder:"Place or additional details",
     amount:"Amount",
     paidBy:"Paid by",
     splitAmong:"Split among",
@@ -326,21 +440,35 @@ const translations={
     settlement:"Settle up",
     noSettlement:"Add expenses to calculate settlements.",
     allSettled:"Everyone is settled up.",
-    pays:"pays",
+    markPaid:"Mark as paid",
+    markPaidConfirm:"Record this transfer as actually paid?",
+    paymentRecorded:"Payment recorded.",
+    paymentHistory:"Completed payments",
+    paidStatus:"Paid",
+    undoPayment:"Undo payment",
+    undoConfirm:"Remove this payment record? Only do this if the payment was not actually made.",
+    paymentUndone:"Payment record removed.",
+    sent:"Settlement paid",
+    received:"Settlement received",
+    remaining:"Remaining to settle",
+    recorded:"Payments recorded",
+    paymentNote:"Record payments only after money has actually been transferred. Expense changes recalculate the remaining balances.",
     copy:"Copy settlement",
     copied:"Settlement copied.",
     copyFailed:"Could not copy. Please try again.",
     saveNote:"Data is saved on this device.",
-    storageError:"Local storage is unavailable. Changes may not be saved.",
+    storageError:"Data could not be saved. Do not close or reload until the issue is resolved.",
+    loadError:"Saved data could not be loaded safely. The original data has not been overwritten. Reload after checking your browser storage.",
+    changedElsewhere:"Saved data changed in another tab. Changes cannot be saved here. Reopen the latest page.",
     rounding:"Expenses are divided equally among selected participants. Any smallest-unit remainder is distributed in participant order.",
-    privacy:"No account required. No personal data is sent to a server.",
+    privacy:"No account required. Expense data is not sent to a server.",
     theme:"Switch theme",
     language:"Switch language",
     duplicate:"This name already exists.",
     invalidName:"Enter a valid name.",
     namePrompt:"Enter a new name",
     deletePerson:"Delete this person?",
-    personUsed:"Delete expenses involving this person before removing them.",
+    personUsed:"This person has expenses or payment records. Remove those records first.",
     deleteExpense:"Delete this expense?",
     addedPerson:"Person added.",
     updatedPerson:"Name updated.",
@@ -349,6 +477,7 @@ const translations={
     updatedExpense:"Expense updated.",
     deletedExpense:"Expense deleted.",
     invalidAmount:"Enter a valid positive amount with the correct decimal places.",
+    amountLimit:"The total exceeds the supported amount limit.",
     missingDescription:"Enter an expense description.",
     missingPayer:"Select who paid.",
     missingParticipants:"Select at least one participant.",
@@ -356,14 +485,12 @@ const translations={
     demo:"Try sample data",
     demoLoaded:"Sample data loaded.",
     reset:"Clear all data",
-    resetConfirm:"Delete all people and expenses? This cannot be undone.",
+    resetConfirm:"Delete all groups, people, expenses, payment records and the migration backup? This cannot be undone.",
     resetDone:"All data cleared.",
-    examplePerson1:"Alex",
-    examplePerson2:"Sam",
-    examplePerson3:"Jamie",
-    exampleExpense1:"Dinner",
-    exampleExpense2:"Coffee",
-    summary:"Settlement summary"
+    summary:"Settlement summary",
+    historyShortcut:"Expenses",
+    settleShortcut:"Settle",
+    reload:"Reload"
   },
   ja:{
     subtitle:"割り勘と立替精算をシンプルに。",
@@ -371,8 +498,27 @@ const translations={
     people:"人数",
     expenses:"支出件数",
     currency:"通貨",
-    currencyNote:"単一通貨で計算します。為替換算は行いません。",
-    currencyLocked:"支出登録中は通貨を変更できません。",
+    currencyNote:"グループごとに1つの通貨を使用します。為替換算は行いません。",
+    currencyLocked:"このグループには支出または支払い記録があります。別の通貨を使う場合は新しいグループを作成してください。",
+    groups:"精算グループ",
+    defaultGroup:"マイ精算",
+    newGroup:"新規グループ",
+    renameGroup:"名前変更",
+    deleteGroup:"グループ削除",
+    groupName:"グループ名",
+    groupPrompt:"グループ名を入力",
+    groupCurrency:"グループの通貨を選択",
+    createGroup:"グループを作成",
+    invalidGroup:"有効なグループ名を入力してください。",
+    groupCreated:"グループを作成しました。",
+    groupRenamed:"グループ名を変更しました。",
+    groupDeleted:"グループを削除しました。",
+    groupDeleteConfirm:"このグループの支出・参加者・支払い記録をすべて削除しますか？",
+    discardDraft:"未保存の支出入力を破棄しますか？",
+    perPerson:"1人あたりの負担額",
+    average:"1人あたりの平均負担額",
+    averageNote:"実際の負担額は参加者によって異なります。詳細は参加者別の収支をご確認ください。",
+    viewSettlement:"精算結果を見る ↓",
     addPeople:"参加者",
     name:"名前を入力",
     add:"追加",
@@ -381,8 +527,12 @@ const translations={
     noPeople:"まず2人以上の参加者を追加してください。",
     expenseForm:"支出を追加",
     expenseEdit:"支出を編集",
+    category:"カテゴリー",
+    customCategory:"自由入力",
     description:"支出名",
+    optionalDescription:"詳細・店名（任意）",
     descriptionPlaceholder:"食事、旅行、買い物など",
+    optionalPlaceholder:"店名や補足情報",
     amount:"金額",
     paidBy:"立替者",
     splitAmong:"負担する参加者",
@@ -403,22 +553,36 @@ const translations={
     settled:"精算済み",
     settlement:"精算結果",
     noSettlement:"支出を追加すると精算結果が表示されます。",
-    allSettled:"全員の収支が一致しています。",
-    pays:"から",
+    allSettled:"全員の精算が完了しています。",
+    markPaid:"支払済みにする",
+    markPaidConfirm:"実際に支払いが完了したものとして記録しますか？",
+    paymentRecorded:"支払いを記録しました。",
+    paymentHistory:"支払済み履歴",
+    paidStatus:"支払済み",
+    undoPayment:"支払い記録を取消",
+    undoConfirm:"支払い記録を取り消しますか？実際に支払いが行われていない場合のみ取り消してください。",
+    paymentUndone:"支払い記録を取り消しました。",
+    sent:"精算支払額",
+    received:"精算受取額",
+    remaining:"残りの精算額",
+    recorded:"支払い記録",
+    paymentNote:"実際に送金した後で支払いを記録してください。支出を変更した場合も、支払済み金額を反映して残額を再計算します。",
     copy:"精算結果をコピー",
     copied:"精算結果をコピーしました。",
     copyFailed:"コピーできませんでした。もう一度お試しください。",
     saveNote:"データはこの端末に自動保存されます。",
-    storageError:"端末保存を利用できません。変更が保存されない場合があります。",
+    storageError:"データを保存できませんでした。問題が解消するまで画面を閉じたり再読み込みしたりしないでください。",
+    loadError:"保存データを安全に読み込めませんでした。元のデータは上書きしていません。ブラウザの保存状態を確認してください。",
+    changedElsewhere:"別のタブで保存データが変更されました。この画面からは保存できません。最新のページを開き直してください。",
     rounding:"選択した参加者で均等に負担します。最小通貨単位の端数は参加者の順番に配分します。",
-    privacy:"アカウント登録不要。個人データをサーバーへ送信しません。",
+    privacy:"アカウント登録不要。支出データをサーバーへ送信しません。",
     theme:"テーマ切替",
     language:"表示言語切替",
     duplicate:"同じ名前が登録されています。",
     invalidName:"有効な名前を入力してください。",
     namePrompt:"新しい名前を入力",
     deletePerson:"この参加者を削除しますか？",
-    personUsed:"この参加者に関連する支出を先に削除してください。",
+    personUsed:"この参加者に関連する支出または支払い記録を先に削除してください。",
     deleteExpense:"この支出を削除しますか？",
     addedPerson:"参加者を追加しました。",
     updatedPerson:"名前を変更しました。",
@@ -427,6 +591,7 @@ const translations={
     updatedExpense:"支出を更新しました。",
     deletedExpense:"支出を削除しました。",
     invalidAmount:"通貨の小数桁数に合った正しい金額を入力してください。",
+    amountLimit:"計算可能な金額の上限を超えています。",
     missingDescription:"支出名を入力してください。",
     missingPayer:"立替者を選択してください。",
     missingParticipants:"負担する参加者を1人以上選択してください。",
@@ -434,96 +599,33 @@ const translations={
     demo:"サンプルデータを試す",
     demoLoaded:"サンプルデータを追加しました。",
     reset:"すべてのデータを削除",
-    resetConfirm:"参加者と支出をすべて削除しますか？元に戻せません。",
+    resetConfirm:"すべてのグループ・参加者・支出・支払い記録・移行前バックアップを削除しますか？元に戻せません。",
     resetDone:"すべてのデータを削除しました。",
-    examplePerson1:"Alex",
-    examplePerson2:"Sam",
-    examplePerson3:"Jamie",
-    exampleExpense1:"夕食",
-    exampleExpense2:"コーヒー",
-    summary:"精算結果"
+    summary:"精算結果",
+    historyShortcut:"支出",
+    settleShortcut:"精算",
+    reload:"再読み込み"
   }
 };
-
-function initialState(){
-  return {
-    lang:"en",
-    theme:"dark",
-    currency:"JPY",
-    people:[],
-    expenses:[]
-  };
-}
-
-let storageAvailable=true;
-
-function load(){
-  try{
-    const raw=localStorage.getItem(STORAGE_KEY);
-    if(!raw)return initialState();
-    const data=JSON.parse(raw);
-    if(!data||typeof data!=="object")return initialState();
-
-    const people=Array.isArray(data.people)?
-      data.people.filter(p=>
-        p&&typeof p.id==="string"&&
-        typeof p.name==="string"
-      ):[];
-
-    const ids=new Set(people.map(p=>p.id));
-
-    const expenses=Array.isArray(data.expenses)?
-      data.expenses.filter(e=>
-        e&&typeof e.id==="string"&&
-        typeof e.description==="string"&&
-        Number.isSafeInteger(e.amount)&&e.amount>0&&
-        ids.has(e.payer)&&
-        Array.isArray(e.participants)&&
-        e.participants.length>0&&
-        new Set(e.participants).size===e.participants.length&&
-        e.participants.every(id=>ids.has(id))
-      ):[];
-
-    return {
-      lang:data.lang==="ja"?"ja":"en",
-      theme:data.theme==="light"?"light":"dark",
-      currency:Object.prototype.hasOwnProperty.call(
-        currencies,data.currency
-      )?data.currency:"JPY",
-      people,
-      expenses
-    };
-  }catch(error){
-    storageAvailable=false;
-    return initialState();
-  }
-}
-
-let state=load();
-
-let draft={
-  id:null,
-  description:"",
-  amount:"",
-  payer:"",
-  participants:state.people.map(p=>p.id)
-};
-
-let statusMessage="";
-let pendingName="";
 
 const app=document.getElementById("app");
 
-function t(key){
-  return translations[state.lang][key]||key;
-}
+let storageAvailable=true;
+let loadFailed=false;
+let storageConflict=false;
+let lastRaw=null;
+let migrationRaw=null;
+let statusMessage="";
+let pendingName="";
+let groupFormOpen=false;
+let pendingGroupName="";
+let pendingGroupCurrency="JPY";
 
 function uid(){
-  if(window.crypto&&typeof crypto.randomUUID==="function"){
-    return crypto.randomUUID();
+  if(window.crypto&&typeof window.crypto.randomUUID==="function"){
+    return window.crypto.randomUUID();
   }
-  return Date.now().toString(36)+
-    Math.random().toString(36).slice(2);
+  return Date.now().toString(36)+Math.random().toString(36).slice(2);
 }
 
 function escapeHTML(value){
@@ -536,20 +638,263 @@ function escapeHTML(value){
   }[c]));
 }
 
-function save(){
+function has(obj,key){
+  return Object.prototype.hasOwnProperty.call(obj,key);
+}
+
+function inferCategory(text){
+  const value=String(text??"").trim().toLowerCase();
+
+  for(const [key,item] of Object.entries(categories)){
+    if(item.aliases.some(alias=>alias.toLowerCase()===value)){
+      return key;
+    }
+  }
+
+  return "";
+}
+
+function makeGroup(name="",currency="JPY"){
+  return {
+    id:uid(),
+    name,
+    currency,
+    people:[],
+    expenses:[],
+    payments:[]
+  };
+}
+
+function initialState(){
+  const group=makeGroup();
+
+  return {
+    schema:2,
+    lang:"en",
+    theme:"dark",
+    activeId:group.id,
+    groups:[group]
+  };
+}
+
+function normalizeGroup(group){
+  if(!group||typeof group.id!=="string"||
+     typeof group.name!=="string"||
+     !has(currencies,group.currency)||
+     !Array.isArray(group.people)||
+     !Array.isArray(group.expenses)||
+     !Array.isArray(group.payments)){
+    throw new Error("Invalid group");
+  }
+
+  const ids=new Set();
+
+  for(const person of group.people){
+    if(!person||
+       typeof person.id!=="string"||
+       typeof person.name!=="string"||
+       ids.has(person.id)){
+      throw new Error("Invalid person");
+    }
+    ids.add(person.id);
+  }
+
+  const expenseIds=new Set();
+  let total=0;
+
+  const expenses=group.expenses.map(expense=>{
+    if(!expense||
+       typeof expense.id!=="string"||
+       expenseIds.has(expense.id)||
+       typeof expense.description!=="string"||
+       !Number.isSafeInteger(expense.amount)||
+       expense.amount<=0||
+       !ids.has(expense.payer)||
+       !Array.isArray(expense.participants)||
+       expense.participants.length===0||
+       new Set(expense.participants).size!==expense.participants.length||
+       !expense.participants.every(id=>ids.has(id))){
+      throw new Error("Invalid expense");
+    }
+
+    expenseIds.add(expense.id);
+    total+=expense.amount;
+
+    if(!Number.isSafeInteger(total)){
+      throw new Error("Invalid total");
+    }
+
+    const category=has(expense,"category")?
+      expense.category:inferCategory(expense.description);
+
+    if(category!==""&&!has(categories,category)){
+      throw new Error("Invalid category");
+    }
+
+    return {...expense,category};
+  });
+
+  const paymentIds=new Set();
+  let paymentTotal=0;
+
+  for(const payment of group.payments){
+    if(!payment||
+       typeof payment.id!=="string"||
+       paymentIds.has(payment.id)||
+       !ids.has(payment.from)||
+       !ids.has(payment.to)||
+       payment.from===payment.to||
+       !Number.isSafeInteger(payment.amount)||
+       payment.amount<=0){
+      throw new Error("Invalid payment");
+    }
+
+    paymentIds.add(payment.id);
+    paymentTotal+=payment.amount;
+
+    if(!Number.isSafeInteger(total+paymentTotal)){
+      throw new Error("Invalid payment total");
+    }
+  }
+
+  return {
+    ...group,
+    people:group.people,
+    expenses,
+    payments:group.payments
+  };
+}
+
+function load(){
   try{
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(state)
-    );
-    storageAvailable=true;
+    const raw=localStorage.getItem(STORAGE_KEY);
+    lastRaw=raw;
+
+    if(raw===null){
+      return initialState();
+    }
+
+    const data=JSON.parse(raw);
+
+    if(!data||typeof data!=="object"){
+      throw new Error("Invalid data");
+    }
+
+    const lang=data.lang==="ja"?"ja":"en";
+    const theme=data.theme==="light"?"light":"dark";
+
+    if(data.schema===2){
+      if(!Array.isArray(data.groups)||!data.groups.length){
+        throw new Error("Invalid groups");
+      }
+
+      const groups=data.groups.map(normalizeGroup);
+
+      if(new Set(groups.map(g=>g.id)).size!==groups.length||
+         !groups.some(g=>g.id===data.activeId)){
+        throw new Error("Invalid active group");
+      }
+
+      return {
+        schema:2,
+        lang,
+        theme,
+        activeId:data.activeId,
+        groups
+      };
+    }
+
+    if(has(data,"schema")||has(data,"groups")){
+      throw new Error("Unsupported data schema");
+    }
+
+    const group=normalizeGroup({
+      id:uid(),
+      name:"",
+      currency:data.currency,
+      people:data.people,
+      expenses:data.expenses,
+      payments:[]
+    });
+
+    migrationRaw=raw;
+
+    return {
+      schema:2,
+      lang,
+      theme,
+      activeId:group.id,
+      groups:[group]
+    };
   }catch(error){
     storageAvailable=false;
+    loadFailed=true;
+    return initialState();
+  }
+}
+
+let state=load();
+
+function group(){
+  return state.groups.find(g=>g.id===state.activeId);
+}
+
+function t(key){
+  return translations[state.lang][key]||key;
+}
+
+function groupName(g){
+  return g.name||t("defaultGroup");
+}
+
+function save(){
+  if(loadFailed||storageConflict)return false;
+
+  try{
+    const currentRaw=localStorage.getItem(STORAGE_KEY);
+
+    if(currentRaw!==lastRaw){
+      storageConflict=true;
+      storageAvailable=false;
+      return false;
+    }
+
+    if(migrationRaw!==null){
+      if(localStorage.getItem(BACKUP_KEY)===null){
+        localStorage.setItem(BACKUP_KEY,migrationRaw);
+      }
+    }
+
+    const active=group();
+
+    const data={
+      schema:2,
+      lang:state.lang,
+      theme:state.theme,
+      activeId:state.activeId,
+      groups:state.groups,
+      currency:active.currency,
+      people:active.people,
+      expenses:active.expenses
+    };
+
+    const raw=JSON.stringify(data);
+
+    localStorage.setItem(STORAGE_KEY,raw);
+
+    lastRaw=raw;
+    migrationRaw=null;
+    storageAvailable=true;
+
+    return true;
+  }catch(error){
+    storageAvailable=false;
+    return false;
   }
 }
 
 function digits(){
-  return currencies[state.currency];
+  return currencies[group().currency];
 }
 
 function factor(){
@@ -561,7 +906,7 @@ function money(value){
     state.lang==="ja"?"ja-JP":"en-US",
     {
       style:"currency",
-      currency:state.currency,
+      currency:group().currency,
       minimumFractionDigits:digits(),
       maximumFractionDigits:digits()
     }
@@ -574,14 +919,14 @@ function inputAmount(value){
 
 function parseAmount(value){
   const text=String(value).trim();
+
   if(!/^\d+(\.\d+)?$/.test(text))return null;
 
   const parts=text.split(".");
   const whole=parts[0];
   const fraction=parts[1]||"";
 
-  if(fraction.length>digits())return null;
-  if(whole.length>10)return null;
+  if(fraction.length>digits()||whole.length>10)return null;
 
   const minor=Number(
     whole+fraction.padEnd(digits(),"0")
@@ -592,23 +937,51 @@ function parseAmount(value){
      minor>1000000000000){
     return null;
   }
+
   return minor;
 }
 
 function nameOf(id){
-  return state.people.find(p=>p.id===id)?.name||"";
+  return group().people.find(p=>p.id===id)?.name||"";
 }
 
-function calculate(){
+function categoryLabel(key){
+  return categories[key]?.[state.lang]||"";
+}
+
+function descriptionOf(expense){
+  if(!expense.category){
+    return expense.description;
+  }
+
+  const label=categoryLabel(expense.category);
+
+  if(!expense.description||
+     inferCategory(expense.description)===expense.category){
+    return label;
+  }
+
+  return label+" · "+expense.description;
+}
+
+function calculate(g=group()){
   const balances=new Map(
-    state.people.map(p=>[
-      p.id,{id:p.id,paid:0,share:0,balance:0}
+    g.people.map(p=>[
+      p.id,{
+        id:p.id,
+        paid:0,
+        share:0,
+        sent:0,
+        received:0,
+        balance:0
+      }
     ])
   );
 
   let total=0;
+  let paidTotal=0;
 
-  state.expenses.forEach(expense=>{
+  g.expenses.forEach(expense=>{
     const payer=balances.get(expense.payer);
     const participants=expense.participants.filter(
       id=>balances.has(id)
@@ -623,8 +996,7 @@ function calculate(){
       expense.amount/participants.length
     );
 
-    const remainder=
-      expense.amount%participants.length;
+    const remainder=expense.amount%participants.length;
 
     participants.forEach((id,index)=>{
       balances.get(id).share+=
@@ -632,10 +1004,23 @@ function calculate(){
     });
   });
 
+  g.payments.forEach(payment=>{
+    const sender=balances.get(payment.from);
+    const receiver=balances.get(payment.to);
+
+    if(!sender||!receiver)return;
+
+    sender.sent+=payment.amount;
+    receiver.received+=payment.amount;
+    paidTotal+=payment.amount;
+  });
+
   const rows=Array.from(balances.values());
 
   rows.forEach(row=>{
-    row.balance=row.paid-row.share;
+    row.balance=
+      row.paid-row.share+
+      row.sent-row.received;
   });
 
   const creditors=rows
@@ -673,23 +1058,57 @@ function calculate(){
     if(creditors[j].amount===0)j++;
   }
 
-  return {total,rows,settlements};
+  const remaining=settlements.reduce(
+    (sum,item)=>sum+item.amount,0
+  );
+
+  const equalShares=
+    rows.length>0&&
+    rows.every(row=>row.share===rows[0].share);
+
+  const average=rows.length?
+    Math.round(total/rows.length):0;
+
+  return {
+    total,
+    rows,
+    settlements,
+    remaining,
+    paidTotal,
+    equalShares,
+    average
+  };
+}
+
+function withinLimit(expenses,payments){
+  let total=0;
+
+  for(const entry of [...expenses,...payments]){
+    total+=entry.amount;
+    if(!Number.isSafeInteger(total))return false;
+  }
+
+  return true;
 }
 
 function newDraft(){
   return {
     id:null,
+    category:"",
     description:"",
     amount:"",
-    payer:state.people[0]?.id||"",
-    participants:state.people.map(p=>p.id)
+    payer:group().people[0]?.id||"",
+    participants:group().people.map(p=>p.id)
   };
 }
+
+let draft=newDraft();
 
 function captureDraft(){
   const form=document.getElementById("expenseForm");
 
   if(form){
+    draft.category=form.elements.category.value;
     draft.description=form.elements.description.value;
     draft.amount=form.elements.amount.value;
     draft.payer=form.elements.payer.value;
@@ -703,6 +1122,28 @@ function captureDraft(){
 
   const nameInput=document.getElementById("personName");
   if(nameInput)pendingName=nameInput.value;
+
+  const groupInput=document.getElementById("groupName");
+
+  if(groupInput){
+    pendingGroupName=groupInput.value;
+    pendingGroupCurrency=
+      document.getElementById("groupCurrency").value;
+  }
+}
+
+function allowGroupChange(){
+  if(
+    draft.id||
+    draft.description.trim()||
+    draft.amount.trim()||
+    draft.category||
+    pendingName.trim()
+  ){
+    return confirm(t("discardDraft"));
+  }
+
+  return true;
 }
 
 function notify(key){
@@ -710,14 +1151,37 @@ function notify(key){
 }
 
 function refresh(key){
-  save();
-  if(key)notify(key);
+  const saved=save();
+
+  if(saved&&key)notify(key);
+
+  if(!saved){
+    notify(
+      storageConflict?
+      "changedElsewhere":"storageError"
+    );
+  }
+
   render();
 }
 
-function render(){
-  const result=calculate();
+function scrollToSection(id){
+  document.getElementById(id)?.scrollIntoView({
+    behavior:"smooth",
+    block:"start"
+  });
+}
 
+function currencyOptions(selected){
+  return Object.keys(currencies).map(code=>`
+    <option value="${code}"
+      ${selected===code?"selected":""}>
+      ${code}
+    </option>
+  `).join("");
+}
+
+function render(){
   document.documentElement.lang=state.lang;
   document.documentElement.dataset.theme=state.theme;
 
@@ -725,7 +1189,37 @@ function render(){
     'meta[name="theme-color"]'
   ).content=state.theme==="dark"?"#0c1421":"#f3f5f9";
 
-  const peopleHTML=state.people.map(person=>`
+  if(loadFailed||storageConflict){
+    app.innerHTML=`
+      <header>
+        <div>
+          <h1>SPLIT OS</h1>
+          <div class="subtitle">${t("subtitle")}</div>
+        </div>
+      </header>
+      <div class="warning">
+        ${t(storageConflict?"changedElsewhere":"loadError")}
+      </div>
+      <button class="full" data-action="reload">
+        ${t("reload")}
+      </button>
+      <footer>SPLIT OS v${VERSION}</footer>
+    `;
+    return;
+  }
+
+  const g=group();
+  const result=calculate();
+  const locked=g.expenses.length>0||g.payments.length>0;
+
+  const groupOptions=state.groups.map(item=>`
+    <option value="${escapeHTML(item.id)}"
+      ${item.id===state.activeId?"selected":""}>
+      ${escapeHTML(groupName(item))} — ${item.currency}
+    </option>
+  `).join("");
+
+  const peopleHTML=g.people.map(person=>`
     <div class="item">
       <div class="item-main">
         <div class="item-title">
@@ -747,13 +1241,13 @@ function render(){
     </div>
   `).join("");
 
-  const expenseHTML=[...state.expenses]
+  const expenseHTML=[...g.expenses]
     .reverse()
     .map(expense=>`
       <div class="item">
         <div class="item-main">
           <div class="item-title">
-            ${escapeHTML(expense.description)}
+            ${escapeHTML(descriptionOf(expense))}
           </div>
           <div class="item-detail">
             ${t("paidBy")}:
@@ -801,6 +1295,10 @@ function render(){
             ${t("paid")}: ${money(row.paid)}
             <br>
             ${t("share")}: ${money(row.share)}
+            ${row.sent>0?
+              "<br>"+t("sent")+": "+money(row.sent):""}
+            ${row.received>0?
+              "<br>"+t("received")+": "+money(row.received):""}
           </div>
         </div>
         <div style="text-align:right">
@@ -815,7 +1313,7 @@ function render(){
     `;
   }).join("");
 
-  const settlementHTML=result.settlements.map(item=>`
+  const settlementHTML=result.settlements.map((item,index)=>`
     <div class="settlement">
       <div class="transfer">
         <div class="transfer-name">
@@ -829,25 +1327,53 @@ function render(){
       <div class="transfer-amount">
         ${money(item.amount)}
       </div>
+      <button class="full small"
+        data-action="markPaid"
+        data-index="${index}"
+        style="margin-top:14px">
+        ${t("markPaid")}
+      </button>
     </div>
   `).join("");
 
-  const currencyOptions=Object.keys(currencies)
-    .map(code=>`
-      <option value="${code}"
-        ${state.currency===code?"selected":""}>
-        ${code}
-      </option>
-    `).join("");
+  const paymentHTML=[...g.payments].reverse().map(item=>`
+    <div class="settlement paid-card">
+      <div class="paid-label">✓ ${t("paidStatus")}</div>
+      <div class="transfer">
+        <div class="transfer-name">
+          ${escapeHTML(nameOf(item.from))}
+        </div>
+        <div class="arrow">→</div>
+        <div class="transfer-name">
+          ${escapeHTML(nameOf(item.to))}
+        </div>
+      </div>
+      <div class="transfer-amount">
+        ${money(item.amount)}
+      </div>
+      ${item.date?`
+        <div class="item-detail" style="text-align:center">
+          ${escapeHTML(new Date(item.date).toLocaleString(
+            state.lang==="ja"?"ja-JP":"en-US"
+          ))}
+        </div>`:""}
+      <button class="full small"
+        data-action="undoPayment"
+        data-id="${escapeHTML(item.id)}"
+        style="margin-top:14px">
+        ${t("undoPayment")}
+      </button>
+    </div>
+  `).join("");
 
-  const payerOptions=state.people.map(person=>`
+  const payerOptions=g.people.map(person=>`
     <option value="${escapeHTML(person.id)}"
       ${draft.payer===person.id?"selected":""}>
       ${escapeHTML(person.name)}
     </option>
   `).join("");
 
-  const participantOptions=state.people.map(person=>`
+  const participantOptions=g.people.map(person=>`
     <label class="chip">
       <input type="checkbox"
         name="participants"
@@ -857,6 +1383,23 @@ function render(){
       <span>${escapeHTML(person.name)}</span>
     </label>
   `).join("");
+
+  const categoryOptions=`
+    <option value=""
+      ${draft.category===""?"selected":""}>
+      ${t("customCategory")}
+    </option>
+    ${Object.keys(categories).map(key=>`
+      <option value="${key}"
+        ${draft.category===key?"selected":""}>
+        ${escapeHTML(categoryLabel(key))}
+      </option>
+    `).join("")}
+  `;
+
+  const settlementComplete=
+    result.remaining===0&&
+    (g.expenses.length>0||g.payments.length>0);
 
   app.innerHTML=`
     <header>
@@ -876,35 +1419,139 @@ function render(){
       </div>
     </header>
 
-    <section class="card hero">
+    ${!storageAvailable?`
+      <div class="warning">${t("storageError")}</div>
+    `:""}
+
+    <section class="card">
+      <label for="groupSelect">${t("groups")}</label>
+
+      <select id="groupSelect">
+        ${groupOptions}
+      </select>
+
+      <div class="group-tools">
+        <button class="small"
+          data-action="newGroup">
+          + ${t("newGroup")}
+        </button>
+        <button class="small"
+          data-action="renameGroup">
+          ${t("renameGroup")}
+        </button>
+        <button class="small danger"
+          data-action="deleteGroup">
+          ${t("deleteGroup")}
+        </button>
+      </div>
+
+      ${groupFormOpen?`
+        <form id="groupForm" style="margin-top:16px">
+          <div class="field">
+            <label for="groupName">
+              ${t("groupName")}
+            </label>
+            <input id="groupName"
+              maxlength="60"
+              value="${escapeHTML(pendingGroupName)}"
+              placeholder="${t("groupPrompt")}"
+              required>
+          </div>
+          <div class="field">
+            <label for="groupCurrency">
+              ${t("groupCurrency")}
+            </label>
+            <select id="groupCurrency">
+              ${currencyOptions(pendingGroupCurrency)}
+            </select>
+          </div>
+          <button type="submit" class="primary full">
+            ${t("createGroup")}
+          </button>
+          <button type="button"
+            data-action="cancelGroup"
+            class="full"
+            style="margin-top:8px">
+            ${t("cancel")}
+          </button>
+        </form>
+      `:""}
+    </section>
+
+    <section class="card hero" id="topSection">
       <div class="muted">${t("total")}</div>
       <div class="total">${money(result.total)}</div>
+
       <div class="grid">
         <div class="metric">
           <small>${t("people")}</small>
-          <strong>${state.people.length}</strong>
+          <strong>${g.people.length}</strong>
         </div>
         <div class="metric">
           <small>${t("expenses")}</small>
-          <strong>${state.expenses.length}</strong>
+          <strong>${g.expenses.length}</strong>
         </div>
       </div>
+
+      <div class="per-person">
+        <small>
+          ${t(result.equalShares||
+            !g.people.length?"perPerson":"average")}
+        </small>
+        <strong>
+          ${!result.equalShares&&g.people.length&&
+             result.total%g.people.length!==0?"≈ ":""}
+          ${money(result.average)}
+        </strong>
+
+        ${!result.equalShares&&g.people.length?`
+          <div class="notice">${t("averageNote")}</div>
+        `:""}
+      </div>
+
+      <button class="primary full"
+        data-action="jump"
+        data-target="settlementSection"
+        style="margin-top:12px">
+        ${t("viewSettlement")}
+      </button>
     </section>
+
+    <nav class="shortcuts">
+      <button data-action="jump"
+        data-target="peopleSection">
+        ${t("addPeople")}
+      </button>
+      <button data-action="jump"
+        data-target="expenseSection">
+        ${t("historyShortcut")}
+      </button>
+      <button data-action="jump"
+        data-target="balanceSection">
+        ${t("balance")===translations.ja.balance?
+          "収支":t("balance")}
+      </button>
+      <button data-action="jump"
+        data-target="settlementSection">
+        ${t("settleShortcut")}
+      </button>
+    </nav>
 
     <section class="card">
       <label for="currency">${t("currency")}</label>
+
       <select id="currency"
-        ${state.expenses.length?"disabled":""}>
-        ${currencyOptions}
+        ${locked?"disabled":""}>
+        ${currencyOptions(g.currency)}
       </select>
+
       <p class="notice">
         ${t("currencyNote")}
-        ${state.expenses.length?
-          "<br>"+t("currencyLocked"):""}
+        ${locked?"<br>"+t("currencyLocked"):""}
       </p>
     </section>
 
-    <section class="card">
+    <section class="card" id="peopleSection">
       <h2>${t("addPeople")}</h2>
 
       <form id="peopleForm">
@@ -925,8 +1572,9 @@ function render(){
       ${peopleHTML||
         `<div class="empty">${t("noPeople")}</div>`}
 
-      ${!state.people.length&&!state.expenses.length?
-        `<button data-action="demo"
+      ${!g.people.length&&!g.expenses.length&&
+         !g.payments.length?`
+        <button data-action="demo"
           class="full" style="margin-top:8px">
           ${t("demo")}
         </button>`:""}
@@ -937,25 +1585,37 @@ function render(){
         ${draft.id?t("expenseEdit"):t("expenseForm")}
       </h2>
 
-      ${state.people.length<2?
+      ${g.people.length<2?
         `<div class="empty">${t("needPeople")}</div>`:
         `
         <form id="expenseForm">
           <div class="field">
+            <label for="category">
+              ${t("category")}
+            </label>
+            <select id="category" name="category">
+              ${categoryOptions}
+            </select>
+          </div>
+
+          <div class="field">
             <label for="description">
-              ${t("description")}
+              ${t(draft.category?
+                "optionalDescription":"description")}
             </label>
             <input id="description"
               name="description"
               maxlength="100"
               value="${escapeHTML(draft.description)}"
-              placeholder="${t("descriptionPlaceholder")}"
-              required>
+              placeholder="${t(draft.category?
+                "optionalPlaceholder":
+                "descriptionPlaceholder")}"
+              ${draft.category?"":"required"}>
           </div>
 
           <div class="field">
             <label for="amount">
-              ${t("amount")} (${state.currency})
+              ${t("amount")} (${g.currency})
             </label>
             <input id="amount"
               name="amount"
@@ -1002,8 +1662,8 @@ function render(){
               t("saveExpense"):t("addExpense")}
           </button>
 
-          ${draft.id?
-            `<button type="button"
+          ${draft.id?`
+            <button type="button"
               data-action="cancelEdit"
               class="full"
               style="margin-top:8px">
@@ -1013,34 +1673,66 @@ function render(){
         `}
     </section>
 
-    <section class="card">
+    <section class="card" id="historySection">
       <h2>${t("expenseHistory")}</h2>
+
       ${expenseHTML||
         `<div class="empty">${t("noExpenses")}</div>`}
     </section>
 
-    <section class="card">
+    <section class="card" id="balanceSection">
       <h2>${t("balance")}</h2>
+
       ${balanceHTML||
         `<div class="empty">${t("noPeople")}</div>`}
     </section>
 
-    <section class="card">
+    <section class="card" id="settlementSection">
       <h2>${t("settlement")}</h2>
+
+      ${g.expenses.length||g.payments.length?`
+        <div class="metric" style="margin-bottom:14px">
+          <small>${t("remaining")}</small>
+          <strong class="positive">
+            ${money(result.remaining)}
+          </strong>
+        </div>
+
+        <div class="row between">
+          <small>${t("recorded")}</small>
+          <small>${g.payments.length}</small>
+        </div>
+
+        ${settlementComplete?`
+          <div class="progress">
+            <div class="progress-fill" style="width:100%">
+            </div>
+          </div>
+        `:""}
+      `:""}
 
       ${settlementHTML||
         `<div class="empty">
-          ${state.expenses.length?
+          ${settlementComplete?
             t("allSettled"):t("noSettlement")}
         </div>`}
 
       <button class="primary full"
         data-action="copy"
-        ${state.expenses.length?"":"disabled"}>
+        ${g.expenses.length||g.payments.length?
+          "":"disabled"}>
         ${t("copy")}
       </button>
 
       <p class="notice">${t("rounding")}</p>
+      <p class="notice">${t("paymentNote")}</p>
+
+      ${paymentHTML?`
+        <h3 style="margin-top:24px">
+          ${t("paymentHistory")}
+        </h3>
+        ${paymentHTML}
+      `:""}
     </section>
 
     <div id="status" role="status" aria-live="polite">
@@ -1053,6 +1745,7 @@ function render(){
         <br>
         ${t("privacy")}
       </p>
+
       <button class="full danger"
         data-action="reset"
         style="margin-top:15px">
@@ -1071,17 +1764,45 @@ function render(){
 app.addEventListener("submit",event=>{
   event.preventDefault();
 
-  if(event.target.id==="peopleForm"){
-    captureDraft();
+  if(loadFailed||storageConflict)return;
 
+  captureDraft();
+
+  if(event.target.id==="groupForm"){
+    const name=pendingGroupName.trim();
+    const currency=pendingGroupCurrency;
+
+    if(!name||!has(currencies,currency)){
+      alert(t("invalidGroup"));
+      return;
+    }
+
+    if(!allowGroupChange())return;
+
+    const created=makeGroup(name,currency);
+
+    state.groups.push(created);
+    state.activeId=created.id;
+
+    pendingName="";
+    pendingGroupName="";
+    groupFormOpen=false;
+    draft=newDraft();
+
+    refresh("groupCreated");
+    return;
+  }
+
+  if(event.target.id==="peopleForm"){
     const name=pendingName.trim();
+    const g=group();
 
     if(!name){
       alert(t("invalidName"));
       return;
     }
 
-    if(state.people.some(
+    if(g.people.some(
       p=>p.name.toLowerCase()===name.toLowerCase()
     )){
       alert(t("duplicate"));
@@ -1090,7 +1811,7 @@ app.addEventListener("submit",event=>{
 
     const person={id:uid(),name};
 
-    state.people.push(person);
+    g.people.push(person);
     pendingName="";
 
     if(!draft.id){
@@ -1104,14 +1825,20 @@ app.addEventListener("submit",event=>{
   }
 
   if(event.target.id==="expenseForm"){
-    captureDraft();
+    const g=group();
 
-    if(state.people.length<2){
+    if(g.people.length<2){
       alert(t("needPeople"));
       return;
     }
 
-    const description=draft.description.trim();
+    const rawDescription=draft.description.trim();
+    const category=has(categories,draft.category)?
+      draft.category:"";
+
+    const description=rawDescription||
+      (category?categories[category][state.lang]:"");
+
     const amount=parseAmount(draft.amount);
 
     if(!description){
@@ -1124,12 +1851,12 @@ app.addEventListener("submit",event=>{
       return;
     }
 
-    if(!state.people.some(p=>p.id===draft.payer)){
+    if(!g.people.some(p=>p.id===draft.payer)){
       alert(t("missingPayer"));
       return;
     }
 
-    const participants=state.people
+    const participants=g.people
       .filter(p=>draft.participants.includes(p.id))
       .map(p=>p.id);
 
@@ -1143,23 +1870,22 @@ app.addEventListener("submit",event=>{
     const expense={
       id:draft.id||uid(),
       description,
+      category,
       amount,
       payer:draft.payer,
       participants
     };
 
-    if(editing){
-      const index=state.expenses.findIndex(
-        e=>e.id===draft.id
-      );
+    const nextExpenses=editing?
+      g.expenses.map(e=>e.id===draft.id?expense:e):
+      [...g.expenses,expense];
 
-      if(index>=0){
-        state.expenses[index]=expense;
-      }
-    }else{
-      state.expenses.push(expense);
+    if(!withinLimit(nextExpenses,g.payments)){
+      alert(t("amountLimit"));
+      return;
     }
 
+    g.expenses=nextExpenses;
     draft=newDraft();
 
     refresh(
@@ -1169,15 +1895,58 @@ app.addEventListener("submit",event=>{
 });
 
 app.addEventListener("change",event=>{
-  if(event.target.id==="currency"){
+  if(loadFailed||storageConflict)return;
+
+  const target=event.target;
+
+  if(target.id==="category"){
+    captureDraft();
+    render();
+    return;
+  }
+
+  if(target.id==="groupSelect"){
     captureDraft();
 
-    if(state.expenses.length)return;
+    const nextId=target.value;
 
-    if(Object.prototype.hasOwnProperty.call(
-      currencies,event.target.value
-    )){
-      state.currency=event.target.value;
+    if(nextId===state.activeId)return;
+
+    if(!state.groups.some(g=>g.id===nextId))return;
+
+    if(!allowGroupChange()){
+      target.value=state.activeId;
+      return;
+    }
+
+    state.activeId=nextId;
+    pendingName="";
+    groupFormOpen=false;
+    pendingGroupName="";
+    statusMessage="";
+    draft=newDraft();
+
+    refresh();
+    return;
+  }
+
+  if(target.id==="currency"){
+    captureDraft();
+
+    const g=group();
+
+    if(g.expenses.length||g.payments.length)return;
+
+    if(has(currencies,target.value)){
+      if(draft.amount.trim()&&
+         !confirm(t("discardDraft"))){
+        target.value=g.currency;
+        return;
+      }
+
+      g.currency=target.value;
+      draft.amount="";
+
       refresh();
     }
   }
@@ -1192,10 +1961,13 @@ async function copyText(text){
   }
 
   const textarea=document.createElement("textarea");
+
   textarea.value=text;
   textarea.style.position="fixed";
   textarea.style.left="-9999px";
+
   document.body.appendChild(textarea);
+
   textarea.select();
   textarea.setSelectionRange(0,text.length);
 
@@ -1206,6 +1978,7 @@ async function copyText(text){
   }catch(error){}
 
   textarea.remove();
+
   return copied;
 }
 
@@ -1217,10 +1990,20 @@ app.addEventListener("click",async event=>{
   if(!button)return;
 
   event.preventDefault();
-  captureDraft();
 
   const action=button.dataset.action;
   const id=button.dataset.id;
+
+  if(action==="reload"){
+    location.reload();
+    return;
+  }
+
+  if(loadFailed||storageConflict)return;
+
+  captureDraft();
+
+  const g=group();
 
   switch(action){
 
@@ -1231,13 +2014,73 @@ app.addEventListener("click",async event=>{
       break;
 
     case "theme":
-      state.theme=state.theme==="dark"?
-        "light":"dark";
+      state.theme=state.theme==="dark"?"light":"dark";
       refresh();
       break;
 
+    case "jump":
+      scrollToSection(button.dataset.target);
+      break;
+
+    case "newGroup":
+      groupFormOpen=true;
+      pendingGroupName="";
+      pendingGroupCurrency=g.currency;
+      render();
+      break;
+
+    case "cancelGroup":
+      groupFormOpen=false;
+      pendingGroupName="";
+      render();
+      break;
+
+    case "renameGroup":{
+      const value=prompt(
+        t("groupPrompt"),groupName(g)
+      );
+
+      if(value===null)return;
+
+      const name=value.trim().slice(0,60);
+
+      if(!name){
+        alert(t("invalidGroup"));
+        return;
+      }
+
+      g.name=name;
+      refresh("groupRenamed");
+      break;
+    }
+
+    case "deleteGroup":{
+      if(!confirm(
+        groupName(g)+"\n\n"+t("groupDeleteConfirm")
+      ))return;
+
+      state.groups=state.groups.filter(
+        item=>item.id!==g.id
+      );
+
+      if(!state.groups.length){
+        state.groups.push(makeGroup());
+      }
+
+      state.activeId=state.groups[0].id;
+
+      pendingName="";
+      pendingGroupName="";
+      groupFormOpen=false;
+      draft=newDraft();
+
+      refresh("groupDeleted");
+      break;
+    }
+
     case "rename":{
-      const person=state.people.find(p=>p.id===id);
+      const person=g.people.find(p=>p.id===id);
+
       if(!person)return;
 
       const value=prompt(
@@ -1253,7 +2096,7 @@ app.addEventListener("click",async event=>{
         return;
       }
 
-      if(state.people.some(
+      if(g.people.some(
         p=>p.id!==id&&
         p.name.toLowerCase()===name.toLowerCase()
       )){
@@ -1267,10 +2110,14 @@ app.addEventListener("click",async event=>{
     }
 
     case "deletePerson":{
-      const used=state.expenses.some(
-        e=>e.payer===id||
-        e.participants.includes(id)
-      );
+      const used=
+        g.expenses.some(
+          e=>e.payer===id||
+          e.participants.includes(id)
+        )||
+        g.payments.some(
+          p=>p.from===id||p.to===id
+        );
 
       if(used){
         alert(t("personUsed"));
@@ -1279,7 +2126,7 @@ app.addEventListener("click",async event=>{
 
       if(!confirm(t("deletePerson")))return;
 
-      state.people=state.people.filter(
+      g.people=g.people.filter(
         p=>p.id!==id
       );
 
@@ -1288,7 +2135,7 @@ app.addEventListener("click",async event=>{
       );
 
       if(draft.payer===id){
-        draft.payer=state.people[0]?.id||"";
+        draft.payer=g.people[0]?.id||"";
       }
 
       refresh("deletedPerson");
@@ -1296,7 +2143,7 @@ app.addEventListener("click",async event=>{
     }
 
     case "selectAll":
-      draft.participants=state.people.map(p=>p.id);
+      draft.participants=g.people.map(p=>p.id);
       render();
       break;
 
@@ -1306,28 +2153,28 @@ app.addEventListener("click",async event=>{
       break;
 
     case "editExpense":{
-      const expense=state.expenses.find(
-        e=>e.id===id
-      );
+      const expense=g.expenses.find(e=>e.id===id);
 
       if(!expense)return;
 
+      const category=expense.category||"";
+
+      const description=
+        category&&
+        inferCategory(expense.description)===category?
+        "":expense.description;
+
       draft={
         id:expense.id,
-        description:expense.description,
+        category,
+        description,
         amount:inputAmount(expense.amount),
         payer:expense.payer,
         participants:[...expense.participants]
       };
 
       render();
-
-      document.getElementById("expenseSection")
-        .scrollIntoView({
-          behavior:"smooth",
-          block:"start"
-        });
-
+      scrollToSection("expenseSection");
       break;
     }
 
@@ -1339,7 +2186,7 @@ app.addEventListener("click",async event=>{
     case "deleteExpense":
       if(!confirm(t("deleteExpense")))return;
 
-      state.expenses=state.expenses.filter(
+      g.expenses=g.expenses.filter(
         e=>e.id!==id
       );
 
@@ -1348,14 +2195,66 @@ app.addEventListener("click",async event=>{
       refresh("deletedExpense");
       break;
 
+    case "markPaid":{
+      const index=Number(button.dataset.index);
+
+      const transfer=calculate().settlements[index];
+
+      if(!transfer)return;
+
+      const message=
+        nameOf(transfer.from)+" → "+
+        nameOf(transfer.to)+"\n"+
+        money(transfer.amount)+"\n\n"+
+        t("markPaidConfirm");
+
+      if(!confirm(message))return;
+
+      const payment={
+        id:uid(),
+        from:transfer.from,
+        to:transfer.to,
+        amount:transfer.amount,
+        date:new Date().toISOString()
+      };
+
+      if(!withinLimit(
+        g.expenses,[...g.payments,payment]
+      )){
+        alert(t("amountLimit"));
+        return;
+      }
+
+      g.payments.push(payment);
+
+      refresh("paymentRecorded");
+      break;
+    }
+
+    case "undoPayment":{
+      if(!g.payments.some(p=>p.id===id))return;
+
+      if(!confirm(t("undoConfirm")))return;
+
+      g.payments=g.payments.filter(
+        p=>p.id!==id
+      );
+
+      refresh("paymentUndone");
+      break;
+    }
+
     case "copy":{
       const result=calculate();
 
       const lines=[
         "SPLIT OS",
+        groupName(g),
         t("summary"),
         "",
+        `${t("currency")}: ${g.currency}`,
         `${t("total")}: ${money(result.total)}`,
+        `${t("remaining")}: ${money(result.remaining)}`,
         ""
       ];
 
@@ -1371,49 +2270,66 @@ app.addEventListener("click",async event=>{
         lines.push(t("allSettled"));
       }
 
+      if(g.payments.length){
+        lines.push("",t("paymentHistory"));
+
+        g.payments.forEach(item=>{
+          lines.push(
+            `${nameOf(item.from)} → `+
+            `${nameOf(item.to)}: `+
+            `${money(item.amount)} `+
+            `(${t("paidStatus")})`
+          );
+        });
+      }
+
       lines.push(
         "",
         "https://masa-builds-ai.github.io/split-os/"
       );
 
+      const activeId=state.activeId;
+
       const copied=await copyText(lines.join("\n"));
+
+      if(activeId!==state.activeId)return;
 
       notify(copied?"copied":"copyFailed");
 
       const status=document.getElementById("status");
+
       if(status)status.textContent=statusMessage;
 
       break;
     }
 
     case "demo":{
-      if(state.people.length||state.expenses.length){
-        return;
-      }
+      if(g.people.length||
+         g.expenses.length||
+         g.payments.length)return;
 
-      const a={id:uid(),name:t("examplePerson1")};
-      const b={id:uid(),name:t("examplePerson2")};
-      const c={id:uid(),name:t("examplePerson3")};
+      const a={id:uid(),name:"Alex"};
+      const b={id:uid(),name:"Sam"};
+      const c={id:uid(),name:"Jamie"};
 
-      state.people=[a,b,c];
+      g.people=[a,b,c];
 
-      const first=state.currency==="JPY"?
-        9000:90;
+      const first=g.currency==="JPY"?9000:90;
+      const second=g.currency==="JPY"?1500:15;
 
-      const second=state.currency==="JPY"?
-        1500:15;
-
-      state.expenses=[
+      g.expenses=[
         {
           id:uid(),
-          description:t("exampleExpense1"),
+          description:state.lang==="ja"?"夕食":"Dinner",
+          category:"dining",
           amount:first*factor(),
           payer:a.id,
           participants:[a.id,b.id,c.id]
         },
         {
           id:uid(),
-          description:t("exampleExpense2"),
+          description:state.lang==="ja"?"コーヒー":"Coffee",
+          category:"cafe",
           amount:second*factor(),
           payer:b.id,
           participants:[a.id,b.id,c.id]
@@ -1426,20 +2342,54 @@ app.addEventListener("click",async event=>{
       break;
     }
 
-    case "reset":
+    case "reset":{
       if(!confirm(t("resetConfirm")))return;
 
-      state.people=[];
-      state.expenses=[];
+      const fresh=makeGroup("",g.currency);
+
+      state.groups=[fresh];
+      state.activeId=fresh.id;
+
       pendingName="";
+      pendingGroupName="";
+      groupFormOpen=false;
       draft=newDraft();
 
-      refresh("resetDone");
+      const saved=save();
+
+      if(saved){
+        try{
+          localStorage.removeItem(BACKUP_KEY);
+          notify("resetDone");
+        }catch(error){
+          storageAvailable=false;
+          notify("storageError");
+        }
+      }else{
+        notify(
+          storageConflict?
+          "changedElsewhere":"storageError"
+        );
+      }
+
+      render();
       break;
+    }
   }
 });
 
-save();
+window.addEventListener("storage",event=>{
+  if(event.key===STORAGE_KEY||event.key===null){
+    storageConflict=true;
+    storageAvailable=false;
+    render();
+  }
+});
+
+if(!loadFailed){
+  save();
+}
+
 render();
 </script>
 </body>
